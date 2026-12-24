@@ -2,7 +2,7 @@
 
 Vacation rental discovery, date-range availability, reservations, and host dashboard.
 
-Total challenges: **21** across **6 segregated categories** (Frontend, Backend, Database / MongoDB, Authentication, Redis, Cloudinary).
+Total challenges: **27** across **7 segregated categories** (Frontend, Backend, Database / MongoDB, Authentication, Redis, Cloudinary, Admin Panel).
 
 
 ## Frontend
@@ -28,7 +28,7 @@ Total challenges: **21** across **6 segregated categories** (Frontend, Backend, 
 | # | Issue | Severity | Reproduction & Expected Fix |
 |---|---|---|---|
 | 09 | City filter reads all properties and filters in Go | Moderate | Query `GET /api/properties?city=Goa`. MongoDB `Find` queries `{}` instead of filtering by `city`. |
-| 10 | `checkIn`/`checkOut` saved as strings breaking overlap queries | Moderate | Create a booking; dates persist as strings instead of `time.Time`. |
+| 10 | `scheduledAt` saved as strings breaking overlap queries | Moderate | Create a booking; dates persist as strings instead of `time.Time`. |
 | 11 | Deleted listings still appear in `GET /api/properties` | Low | Mark a listing `isDeleted: true`; public query omits `isDeleted: {$ne: true}`. |
 
 ## Authentication
@@ -55,3 +55,14 @@ Total challenges: **21** across **6 segregated categories** (Frontend, Backend, 
 | 19 | Wrong multipart field name (`photo`) breaks uploads | Low | `uploadImage` sends `photo` while `UploadImage` expects `image`, returning `400`. |
 | 20 | Oversized upload returns raw SDK `500` instead of `400` | Moderate | Upload >10MB file; backend returns `500` with internal error instead of `400`. |
 | 21 | Double-click on Create Listing uploads duplicate photos | High | Submit button lacks `disabled={loading}` during slow Cloudinary upload, firing duplicate uploads. |
+
+## Admin Panel
+
+| # | Issue | Severity | Reproduction & Expected Fix |
+|---|---|---|---|
+| 22 | Admin seasonal date edit stores strings instead of Dates | Moderate | In `admin/` Properties, update `endDate` via `PUT /api/properties/:id`. Backend persists raw strings instead of `time.Time`. |
+| 23 | Admin guest search is case-sensitive and ignores Guest ID | Low | On `admin/` Guests page, search `guest` or `arjun` in lowercase. Matching rows like `GUEST001` or `Arjun` disappear. |
+| 24 | Guest password reset modal reveals previous guest's temp password | Low | Reset Guest A's password in `admin/`, close modal, and open Reset Password for Guest B. Guest A's password remains visible. |
+| 25 | Admin booking manager allows approving a cancelled reservation | Moderate | In `admin/` Bookings, click **Approve** on a `cancelled` booking. Both UI and backend allow the transition. |
+| 26 | Non-super-admin host sees Super Admin controls | Moderate | Log into `admin/` as a regular `admin` and open **Guests & Admins**. **Add Admin** and **Delete** buttons stay active and fail with `403`. |
+| 27 | Host audit logs pagination repeats or drops entries | Moderate | Navigate Page 1 → Page 2 in `admin/` **Audit Logs** or click **Next** past `totalPages`. `GetAuditLogs` skips `(page - 1) * (limit - 1)` and **Next** stays enabled. |
