@@ -1,4 +1,4 @@
-module github.com/vishal567vicky-ctrl/staynest-booking
+module github.com/mantrastra-567/staynest-booking
 
 go 1.24.0
 
