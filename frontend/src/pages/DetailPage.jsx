@@ -4,6 +4,12 @@ import { ArrowLeft, Calendar, CheckCircle, Loader2, MapPin, ShoppingCart, Star }
 import api, { resolveMediaUrl, uploadImage } from "../api";
 
 const FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#18181b"/><text x="320" y="185" text-anchor="middle" fill="#71717a" font-family="sans-serif" font-size="18">StayNest</text></svg>');
+const parseValidPrice = (price) => {
+  if (price === null || price === undefined) return null;
+  if (typeof price === "string" && price.trim() === "") return null;
+  const num = Number(price);
+  return Number.isFinite(num) ? num : null;
+};
 
 export default function DetailPage({ user, cart, setCart }) {
   const { id } = useParams();
@@ -45,10 +51,11 @@ export default function DetailPage({ user, cart, setCart }) {
   if (!item) return <div className="mx-auto max-w-3xl px-4 py-12 text-center"><p className="text-red-400">{error || "Not found"}</p><Link to="/" className="mt-4 inline-block text-sm underline">Back to Listings</Link></div>;
 
   const selectedVariant = item.variants?.find((v) => v.label === variant);
-  const activePrice = selectedVariant ? selectedVariant.price : item.price;
+  const rawPrice = selectedVariant ? selectedVariant.price : item.price;
+  const activePrice = parseValidPrice(rawPrice);
   const nights = Math.max(1, Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000) || 1);
   const cleaningFee = Number(item.cleaningFee || 0);
-  const staySubtotal = activePrice * nights * Number(quantity);
+  const staySubtotal = (activePrice ?? 0) * nights * Number(quantity);
 
   const handleAction = async (e) => {
     e.preventDefault();
@@ -96,7 +103,7 @@ export default function DetailPage({ user, cart, setCart }) {
   };
 
   const handleAddToCart = () => {
-    setCart((prev) => [...prev, { targetId: item._id, title: item.title, variantLabel: variant, unitPrice: activePrice, quantity: Number(quantity) }]);
+    setCart((prev) => [...prev, { targetId: item._id, title: item.title, variantLabel: variant, unitPrice: activePrice ?? 0, quantity: Number(quantity) }]);
     setSuccessMsg("Added to cart");
   };
 
@@ -158,7 +165,9 @@ export default function DetailPage({ user, cart, setCart }) {
           </div>
 
           <div className="flex items-baseline justify-between border-y border-zinc-800 py-3">
-            <span className="text-2xl font-bold text-white">{activePrice === 0 ? "Free" : `$${Number(activePrice).toFixed(2)}`}</span>
+            <span className="text-2xl font-bold text-white">
+              {activePrice === null ? "—" : activePrice === 0 ? "Free" : `$${activePrice.toFixed(2)}`}
+            </span>
             <span className="text-xs text-zinc-400">Max Guests: <strong className="text-zinc-200">{item.capacity}</strong></span>
           </div>
 
@@ -182,7 +191,7 @@ export default function DetailPage({ user, cart, setCart }) {
                       onClick={() => setVariant(v.label)}
                       className={`rounded-sm border px-3 py-1.5 text-xs font-medium ${variant === v.label ? "border-white text-white bg-zinc-800" : "border-zinc-800 text-zinc-400"}`}
                     >
-                      {v.label} (${v.price})
+                      {v.label} ({parseValidPrice(v.price) === 0 ? "Free" : parseValidPrice(v.price) === null ? "—" : `$${parseValidPrice(v.price)}`})
                     </button>
                   ))}
                 </div>
@@ -212,7 +221,7 @@ export default function DetailPage({ user, cart, setCart }) {
 
             
             <div className="rounded-sm border border-stone-800 bg-stone-950/70 p-3 text-xs space-y-1 text-stone-300">
-              <div className="flex justify-between"><span>${Number(activePrice).toFixed(2)} × {nights} night(s) × {quantity}</span><span>${staySubtotal.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>{activePrice === 0 ? "Free" : `$${(activePrice ?? 0).toFixed(2)}`} × {nights} night(s) × {quantity}</span><span>${staySubtotal.toFixed(2)}</span></div>
               <div className="flex justify-between"><span>Cleaning &amp; Service Fee</span><span>${cleaningFee.toFixed(2)}</span></div>
               <div className="flex justify-between border-t border-stone-800 pt-1 font-semibold text-white"><span>Estimated Total</span><span>${(staySubtotal + cleaningFee).toFixed(2)}</span></div>
             </div>

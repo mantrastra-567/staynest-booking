@@ -5,6 +5,12 @@ import api, { resolveMediaUrl } from "../api";
 
 const CATEGORIES = ["All", "Goa", "Manali", "Jaipur", "Rishikesh", "Penthouse"];
 const FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#18181b"/><text x="320" y="185" text-anchor="middle" fill="#71717a" font-family="sans-serif" font-size="18">StayNest Preview</text></svg>');
+const parseValidPrice = (price) => {
+  if (price === null || price === undefined) return null;
+  if (typeof price === "string" && price.trim() === "") return null;
+  const num = Number(price);
+  return Number.isFinite(num) ? num : null;
+};
 
 export default function HomePage() {
   const [items, setItems] = useState([]);
@@ -73,7 +79,13 @@ export default function HomePage() {
                 <img src={resolveMediaUrl(t.imageUrl) || FALLBACK_SVG} onError={(e) => { e.currentTarget.src = FALLBACK_SVG; }} alt={t.title} className="h-14 w-14 rounded-sm object-cover bg-zinc-800" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-white">{t.title}</p>
-                  <p className="text-xs text-zinc-400">{t.category} · ${Number(t.price || 0).toFixed(2)}</p>
+                  <p className="text-xs text-zinc-400">
+                    {t.category} · {(() => {
+                      const p = parseValidPrice(t.price);
+                      if (p === null) return "—";
+                      return p === 0 ? "Free" : `$${p.toFixed(2)}`;
+                    })()}
+                  </p>
                 </div>
               </Link>
             ))}
@@ -165,8 +177,18 @@ export default function HomePage() {
                     <p className="mt-1 text-xs text-zinc-400 line-clamp-2">{item.description}</p>
                   </div>
                   <div className="flex items-center justify-between border-t border-zinc-800/80 pt-3 text-sm">
-                    {/* Bug F03: Zero-price truthiness hides $0.00 / Free badge. */}
-                    <span className="font-bold text-white">{item.price ? `$${Number(item.price).toFixed(2)}` : ""}</span>
+                    {(() => {
+                      const p = parseValidPrice(item.price);
+                      if (p === null) return <span className="font-bold text-zinc-500">—</span>;
+                      if (p === 0) {
+                        return (
+                          <span className="inline-flex items-center rounded-sm border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-300">
+                            Free
+                          </span>
+                        );
+                      }
+                      return <span className="font-bold text-white">${p.toFixed(2)}</span>;
+                    })()}
                     <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: "#d97706" }}>
                       View Details <ArrowRight className="h-3.5 w-3.5" />
                     </span>
